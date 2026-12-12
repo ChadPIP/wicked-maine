@@ -703,6 +703,17 @@ function compareCatch(d,r,j){
  }
  return '<div class="otherCatch"><span>'+tag+'</span><b>'+esc(other[0])+'</b><strong>+'+other[1]+'</strong></div>'
 }
+function review(j){
+ let d=decks[run.ids[j]],row=run.rows[j]
+ if(d.legacy&&row.i>=0&&row.i<d.start)d={...d.legacy,a:d.a.slice(0,d.start)}
+ modal(d.label,'<p>'+esc(d.prompt)+'</p><p>Your round • <b>'+esc(d.a[row.i]?.[0]||row.why)+' · '+row.p+' pts</b></p><details><summary>Sources</summary>'+links(d)+'</details><input type="search" id="filter" aria-label="Search answers" placeholder="Search '+(d.a.length-(d.start||0))+' answers"><small>Most common → Rarest</small><div class="list" id="found"></div>')
+ let filter=$('#filter'),found=$('#found')
+ // Keep saved answer IDs stable. Sort the display copy once, then filter that order.
+ const ordered=d.a.slice(d.start||0).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0],'en'))
+ function show(){let s=key(filter.value),hits=ordered.filter(a=>[a[0],...a.slice(3)].some(n=>key(n).includes(s)))
+ found.innerHTML=hits.length?hits.map(([n,p,f])=>'<div class="row"><span>'+esc(n)+'<small>'+esc(f)+'</small></span><b>'+p+'</b></div>').join(''):'<p>No match in this edition.</p>'}
+ filter.oninput=show;show()
+}
 
 function presentCatch(j,r,d,fresh,paint){
  const p=r.p,goal=tier(p),moving=fresh&&!pauseMotion.matches,pointsBefore=score()-p
@@ -1041,15 +1052,6 @@ function finish(i,why=''){
  if(i>=0&&dict.get(key($('#answer')?.value||''))?.[0]!==i)return
  let p=q.a[i]?.[1]||0
  run.rows.push({i,p,why});run.miss=[];run.phase='reveal';run.end=0;save();reveal(true)
-}
-function review(j){
- let d=decks[run.ids[j]],row=run.rows[j]
- if(d.legacy&&row.i>=0&&row.i<d.start)d={...d.legacy,a:d.a.slice(0,d.start)}
- modal(d.label,'<p>'+esc(d.prompt)+'</p><p>Your round • <b>'+esc(d.a[row.i]?.[0]||row.why)+' · '+row.p+' pts</b></p><details><summary>Sources</summary>'+links(d)+'</details><input type="search" id="filter" aria-label="Search answers" placeholder="Search '+(d.a.length-(d.start||0))+' answers"><div class="list" id="found"></div>')
- let filter=$('#filter'),found=$('#found')
- function show(){let s=key(filter.value),hits=d.a.slice(d.start||0).filter(a=>[a[0],...a.slice(3)].some(n=>key(n).includes(s)))
- found.innerHTML=hits.length?hits.map(([n,p,f])=>'<div class="row"><span>'+esc(n)+'<small>'+esc(f)+'</small></span><b>'+p+'</b></div>').join(''):'<p>No match in this edition.</p>'}
- filter.oninput=show;show()
 }
 function results(){
  let pts=score(),rank=fleet().me.rank,correct=run.rows.filter(r=>r.p).length
